@@ -1,0 +1,24 @@
+# Raw API extracts stay local. Marts under frontend/public/data are committed.
+data/raw/
+data/*.duckdb
+data/*.duckdb.wal
+data/*.duckdb.tmp
+
+# Python
+.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# dbt
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+dbt_project/.user.yml
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+.DS_Store
+*.log

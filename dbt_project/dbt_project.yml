@@ -1,0 +1,29 @@
+name: prediction_market_calibration
+version: "1.0.0"
+config-version: 2
+profile: prediction_market_calibration
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+seeds:
+  prediction_market_calibration:
+    category_mapping:
+      +column_types:
+        keyword: varchar
+        editorial_category: varchar
+        priority: integer
+
+models:
+  prediction_market_calibration:
+    staging:
+      +materialized: table
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: external
+      +format: parquet

@@ -1,0 +1,27 @@
+{
+  "run_timestamp": "2026-12-14T06:11:59.270157+00:00",
+  "complete": true,
+  "sample": false,
+  "incremental": true,
+  "max_markets": 2000,
+  "min_volume": 10000.0,
+  "markets_fetched": 2000,
+  "price_points": 542514,
+  "total_volume_usd": 41821142213.318085,
+  "gamma_endpoint": "https://gamma-api.polymarket.com/markets",
+  "gamma_status": "ok",
+  "legacy_clob_endpoint": "https://clob.polymarket.com/prices-history",
+  "legacy_clob_status": "http_410_migrated",
+  "price_history_endpoint": "https://data-api.polymarket.com/v2/prices-history",
+  "price_history_status": "ok",
+  "price_sources": {
+    "max+hourly": 154,
+    "max+3h": 1965,
+    "max": 0,
+    "empty": 6,
+    "cached": 75
+  },
+  "http_requests": 6283,
+  "http_retries": 0,
+  "http_errors": 1
+}

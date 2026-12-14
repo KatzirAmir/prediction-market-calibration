@@ -1,0 +1,7 @@
+prediction_market_calibration:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../data/calibration.duckdb"
+      threads: 4

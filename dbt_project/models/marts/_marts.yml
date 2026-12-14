@@ -1,0 +1,150 @@
+version: 2
+
+models:
+  - name: mart_calibration_bins
+    description: >
+      Calibration of the YES price against the realized YES rate.
+      Grain is horizon, category (including an All Categories rollup), and probability bin.
+      Wilson intervals use z = 1.96. Calibration error is actual win rate minus average implied probability.
+    columns:
+      - name: grain_key
+        tests: [unique, not_null]
+      - name: horizon_days
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 3, 7, 14, 30]
+              quote: false
+      - name: category_filter
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - "All Categories"
+                - "Politics"
+                - "Sports"
+                - "Crypto"
+                - "Economics & Finance"
+                - "Tech & AI"
+                - "Pop Culture & Other"
+      - name: bin_id
+        tests: [not_null]
+      - name: market_count
+        tests: [not_null]
+      - name: actual_win_rate
+        tests: [not_null]
+      - name: avg_implied_prob
+        tests: [not_null]
+
+  - name: mart_category_scorecard
+    description: >
+      One row per horizon and editorial category. Brier skill is measured against a 0.25
+      coin-flip baseline. Expected calibration error is the count-weighted mean absolute
+      gap between bin win rate and bin average price.
+    columns:
+      - name: grain_key
+        tests: [unique, not_null]
+      - name: horizon_days
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 3, 7, 14, 30]
+              quote: false
+      - name: category
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - "Politics"
+                - "Sports"
+                - "Crypto"
+                - "Economics & Finance"
+                - "Tech & AI"
+                - "Pop Culture & Other"
+      - name: market_count
+        tests: [not_null]
+      - name: mean_brier_score
+        tests: [not_null]
+      - name: total_volume_usd
+        tests: [not_null]
+
+  - name: mart_longshot_roi
+    description: >
+      Simulated profit of blindly buying $100 of YES, and separately $100 of NO,
+      at the contract's implied price. Payout is 100 / price if that side wins, else 0.
+      ROI percent equals expected profit in dollars because the stake is $100.
+    columns:
+      - name: grain_key
+        tests: [unique, not_null]
+      - name: horizon_days
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 3, 7, 14, 30]
+              quote: false
+      - name: prob_bucket
+        tests: [not_null]
+      - name: market_count
+        tests: [not_null]
+      - name: yes_roi_pct
+        tests: [not_null]
+
+  - name: mart_biggest_upsets
+    description: >
+      Up to 60 highest-volume contracts whose winning side traded below 15 percent
+      before resolution, with a downsampled YES price path for the trajectory chart.
+    columns:
+      - name: grain_key
+        tests: [unique, not_null]
+      - name: market_id
+        tests: [not_null]
+      - name: resolved_outcome
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: category
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - "Politics"
+                - "Sports"
+                - "Crypto"
+                - "Economics & Finance"
+                - "Tech & AI"
+                - "Pop Culture & Other"
+      - name: trajectory_prob
+        tests: [not_null]
+
+  - name: mart_market_explorer
+    description: >
+      One row per audited contract, with the YES price and Brier score 1, 7, and 30 days
+      before close when a price exists at that horizon.
+    columns:
+      - name: market_id
+        tests: [unique, not_null]
+      - name: question
+        tests: [not_null]
+      - name: category
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - "Politics"
+                - "Sports"
+                - "Crypto"
+                - "Economics & Finance"
+                - "Tech & AI"
+                - "Pop Culture & Other"
+      - name: resolved_outcome
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+              quote: false
+      - name: volume_usd
+        tests: [not_null]
+      - name: polymarket_url
+        tests: [not_null]

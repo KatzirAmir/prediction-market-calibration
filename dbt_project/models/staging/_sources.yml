@@ -1,0 +1,39 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Snappy Parquet extracts written by ingestion/ingest_polymarket.py.
+      Markets come from the Gamma API. Price history comes from the Data API
+      v2 prices-history route, which replaced the retired CLOB prices-history endpoint.
+    tables:
+      - name: raw_markets
+        description: One row per resolved binary Yes/No contract above the volume floor.
+        meta:
+          external_location: "read_parquet('../data/raw/raw_markets.parquet')"
+        columns:
+          - name: market_id
+            description: Gamma market id.
+            tests: [unique, not_null]
+          - name: question
+            tests: [not_null]
+          - name: volume_usd
+            tests: [not_null]
+          - name: closed_at
+            tests: [not_null]
+          - name: resolved_outcome
+            description: 1 if YES closed at or above 0.99, 0 if YES closed at or below 0.01.
+            tests: [not_null]
+          - name: yes_token_id
+            tests: [not_null]
+      - name: raw_price_history
+        description: YES-token prices at or before each market's close, deduped on (market_id, price_ts).
+        meta:
+          external_location: "read_parquet('../data/raw/raw_price_history.parquet')"
+        columns:
+          - name: market_id
+            tests: [not_null]
+          - name: price_ts
+            tests: [not_null]
+          - name: implied_prob
+            tests: [not_null]

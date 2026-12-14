@@ -1,0 +1,93 @@
+name: pipeline-and-deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ingestion/requirements.txt
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Restore raw Parquet cache
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: polymarket-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            polymarket-raw-
+
+      - name: Install Python dependencies
+        run: python -m pip install -r ingestion/requirements.txt
+
+      - name: Ingest Polymarket
+        run: python ingestion/ingest_polymarket.py --max-markets 2000 --min-volume 10000 --incremental
+
+      - name: dbt seed, build, and static docs
+        working-directory: dbt_project
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/dbt_project
+        run: |
+          dbt seed
+          dbt build
+          dbt docs generate --static
+
+      - name: Publish dbt docs into the site
+        run: |
+          mkdir -p frontend/public/dbt-docs frontend/public/data
+          cp dbt_project/target/static_index.html frontend/public/dbt-docs/index.html
+          if [ -f data/raw/pipeline_metadata.json ]; then
+            cp data/raw/pipeline_metadata.json frontend/public/data/pipeline_metadata.json
+          fi
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

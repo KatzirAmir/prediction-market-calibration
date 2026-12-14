@@ -1,0 +1,160 @@
+keyword,editorial_category,priority
+sports,Sports,10
+nba,Sports,10
+nfl,Sports,10
+mlb,Sports,10
+nhl,Sports,10
+soccer,Sports,10
+football,Sports,10
+basketball,Sports,10
+baseball,Sports,10
+hockey,Sports,10
+fifa,Sports,10
+world cup,Sports,10
+tennis,Sports,10
+golf,Sports,10
+ufc,Sports,10
+mma,Sports,10
+f1,Sports,10
+formula 1,Sports,10
+nascar,Sports,10
+ncaa,Sports,10
+premier league,Sports,10
+champions league,Sports,10
+esports,Sports,10
+boxing,Sports,10
+cricket,Sports,10
+rugby,Sports,10
+olympics,Sports,10
+super bowl,Sports,10
+nba playoffs,Sports,10
+nba finals,Sports,10
+stanley cup,Sports,10
+world series,Sports,10
+mls,Sports,10
+la liga,Sports,10
+serie a,Sports,10
+bundesliga,Sports,10
+atp,Sports,10
+wta,Sports,10
+pga,Sports,10
+march madness,Sports,10
+crypto,Crypto,20
+bitcoin,Crypto,20
+btc,Crypto,20
+ethereum,Crypto,20
+eth,Crypto,20
+solana,Crypto,20
+dogecoin,Crypto,20
+defi,Crypto,20
+nft,Crypto,20
+blockchain,Crypto,20
+microstrategy,Crypto,20
+stablecoin,Crypto,20
+xrp,Crypto,20
+cardano,Crypto,20
+binance,Crypto,20
+coinbase,Crypto,20
+memecoin,Crypto,20
+tech,Tech & AI,30
+ai,Tech & AI,30
+artificial intelligence,Tech & AI,30
+openai,Tech & AI,30
+gpt,Tech & AI,30
+chatgpt,Tech & AI,30
+anthropic,Tech & AI,30
+nvidia,Tech & AI,30
+spacex,Tech & AI,30
+nasa,Tech & AI,30
+semiconductor,Tech & AI,30
+iphone,Tech & AI,30
+llm,Tech & AI,30
+robot,Tech & AI,30
+tesla,Tech & AI,30
+economy,Economics & Finance,40
+economics,Economics & Finance,40
+finance,Economics & Finance,40
+fed,Economics & Finance,40
+fomc,Economics & Finance,40
+fed rates,Economics & Finance,40
+inflation,Economics & Finance,40
+gdp,Economics & Finance,40
+recession,Economics & Finance,40
+stocks,Economics & Finance,40
+equities,Economics & Finance,40
+earnings,Economics & Finance,40
+business,Economics & Finance,40
+oil,Economics & Finance,40
+commodities,Economics & Finance,40
+unemployment,Economics & Finance,40
+cpi,Economics & Finance,40
+interest rates,Economics & Finance,40
+nasdaq,Economics & Finance,40
+treasury,Economics & Finance,40
+tariff,Economics & Finance,40
+housing,Economics & Finance,40
+economic policy,Economics & Finance,40
+jerome powell,Economics & Finance,40
+gold,Economics & Finance,40
+silver,Economics & Finance,40
+politics,Politics,50
+election,Politics,50
+elections,Politics,50
+presidential,Politics,50
+trump,Politics,50
+biden,Politics,50
+harris,Politics,50
+congress,Politics,50
+senate,Politics,50
+democrat,Politics,50
+republican,Politics,50
+geopolitics,Politics,50
+ukraine,Politics,50
+russia,Politics,50
+israel,Politics,50
+gaza,Politics,50
+iran,Politics,50
+china,Politics,50
+putin,Politics,50
+zelensky,Politics,50
+nato,Politics,50
+military,Politics,50
+ceasefire,Politics,50
+diplomacy,Politics,50
+government,Politics,50
+shutdown,Politics,50
+potus,Politics,50
+parliament,Politics,50
+europe,Politics,50
+eu,Politics,50
+middle east,Politics,50
+white house,Politics,50
+scotus,Politics,50
+supreme court,Politics,50
+immigration,Politics,50
+abortion,Politics,50
+president,Politics,50
+governor,Politics,50
+gop,Politics,50
+war,Politics,50
+inauguration,Politics,50
+impeachment,Politics,50
+nominee,Politics,50
+celebrities,Pop Culture & Other,60
+celebrity,Pop Culture & Other,60
+pop culture,Pop Culture & Other,60
+entertainment,Pop Culture & Other,60
+movie,Pop Culture & Other,60
+music,Pop Culture & Other,60
+oscar,Pop Culture & Other,60
+grammy,Pop Culture & Other,60
+emmy,Pop Culture & Other,60
+netflix,Pop Culture & Other,60
+disney,Pop Culture & Other,60
+hollywood,Pop Culture & Other,60
+album,Pop Culture & Other,60
+podcast,Pop Culture & Other,60
+box office,Pop Culture & Other,60
+taylor swift,Pop Culture & Other,60
+kanye,Pop Culture & Other,60
+tv,Pop Culture & Other,60

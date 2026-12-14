@@ -86,6 +86,8 @@ make build
 
 `data/raw/` is gitignored. The exported marts and the static docs are committed so the repository is readable before the Action finishes.
 
+The files GitHub Pages serves (`index.html`, `assets/`, `data/`, `dbt-docs/`) are the production build, committed at the repository root because this repo's Pages source is the `main` branch. `.nojekyll` keeps Jekyll from rewriting those files.
+
 ## Automation
 
 `.github/workflows/pipeline_and_deploy.yml` runs on every push to `main`, every day at 08:00 UTC, and on demand. It restores a cache of the raw Parquet so the daily run is incremental, rebuilds the dbt project, and fails the job if a test fails. Pages is deployed from the Vite build with `actions/deploy-pages`.

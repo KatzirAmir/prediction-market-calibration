@@ -4,18 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#FAF9F6",
-        ink: "#111827",
-        slate: "#6B7280",
-        line: "#E5E7EB",
-        cobalt: "#1D4ED8",
-        crimson: "#DC2626",
-        emerald: "#047857",
+        paper: "#F6F4EE",
+        elevated: "#EFECE3",
+        cream: "#FAF8F3",
+        ink: "#161614",
+        secondary: "#5C5A52",
+        hairline: "#D8D3C6",
+        grid: "#E6E2D8",
+        teal: "#1B5E63",
+        terracotta: "#C44536",
+        sage: "#2A7B5F",
+        gold: "#C68B2C",
       },
       fontFamily: {
-        serif: ["Newsreader", "Georgia", "Times New Roman", "serif"],
-        sans: ["Inter", "Helvetica Neue", "Arial", "sans-serif"],
-        mono: ["IBM Plex Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        serif: ["Newsreader", "Georgia", "serif"],
+        sans: ["Plus Jakarta Sans", "Helvetica Neue", "Arial", "sans-serif"],
+        mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
+      },
+      transitionTimingFunction: {
+        crowd: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
+      maxWidth: {
+        page: "1180px",
       },
     },
   },

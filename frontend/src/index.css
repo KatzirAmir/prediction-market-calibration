@@ -2,24 +2,77 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color: #161614;
+  background: #f6f4ee;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 html,
 body,
 #root {
-  background: #faf9f6;
-  color: #111827;
+  background: #f6f4ee;
+  color: #161614;
 }
 
 body {
   margin: 0;
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+  overflow-x: clip;
 }
 
 button,
-input,
-select {
+input {
   font-family: inherit;
 }
 
 ::selection {
-  background: #dbe4ff;
+  background: #e7dcc6;
+}
+
+.nums {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.rise {
+  animation: rise 420ms var(--ease);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes live-dot {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #2a7b5f;
+  animation: live-dot 1.8s var(--ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .live-dot::after {
+    animation: none;
+  }
 }

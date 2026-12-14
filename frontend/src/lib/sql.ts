@@ -66,6 +66,11 @@ function sqlString(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
+export const EXPLORER_SQL = `SELECT market_id, question, category, event_slug, volume_usd, resolved_outcome,
+       polymarket_url, closed_at, odds_1d, odds_7d, odds_30d, brier_score_7d
+FROM read_parquet('mart_market_explorer.parquet')
+WHERE market_id IS NOT NULL`;
+
 export function explorerSql(search: string, sort: string): string {
   const order = SORTS[sort] ?? SORTS.volume;
   const needle = search.trim().toLowerCase().replace(/[%_]/g, " ");

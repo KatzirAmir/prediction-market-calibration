@@ -1,95 +1,72 @@
 import { useEffect, useMemo, useState } from "react";
-import CalibrationChart from "./components/CalibrationChart";
-import CategoryScorecard from "./components/CategoryScorecard";
-import { CategoryToggle, HorizonToggle, WeightToggle } from "./components/Controls";
-import LongshotChart from "./components/LongshotChart";
-import MarketExplorer from "./components/MarketExplorer";
-import Methodology from "./components/Methodology";
-import SqlDrawer from "./components/SqlDrawer";
-import UpsetExplorer from "./components/UpsetExplorer";
+import Archive from "./components/Archive";
+import BeliefChart from "./components/BeliefChart";
+import DeskGrid from "./components/DeskGrid";
+import HeroChapter from "./components/HeroChapter";
+import MethodDrawer from "./components/MethodDrawer";
+import TrapChart from "./components/TrapChart";
 import { query } from "./lib/duckdb";
-import { formatBrier, formatRefresh, formatVolume, horizonLabel } from "./lib/format";
-import { calibrationPunchline, roiPunchline, scorecardPunchline, upsetPunchline } from "./lib/punchlines";
+import { formatPct, formatUpdated, horizonPhrase } from "./lib/format";
+import { EXPLORER_SQL, KPI_SQL, UPSET_SQL, calibrationSql, roiSql, scorecardSql } from "./lib/sql";
+import { groupUpsets } from "./lib/upsets";
 import { asBin, asKpis, asMarket, asRoi, asScore, asUpset } from "./lib/rows";
 import {
-  KPI_SQL,
-  UPSET_SQL,
-  calibrationSql,
-  explorerCountSql,
-  explorerSql,
-  filteredCalibrationSql,
-  roiSql,
-  scorecardSql,
-} from "./lib/sql";
-import type { CalibrationBin, CategoryFilter, Horizon, Kpis, MarketRow, PipelineMeta, RoiRow, ScorecardRow, UpsetPoint, Weighting } from "./types";
+  CATEGORIES,
+  HORIZONS,
+  type CalibrationBin,
+  type CategoryFilter,
+  type Horizon,
+  type Kpis,
+  type MarketRow,
+  type PipelineMeta,
+  type RoiRow,
+  type ScorecardRow,
+  type UpsetPoint,
+} from "./types";
 
 const REPO = "https://github.com/KatzirAmir/prediction-market-calibration";
-const DOCS = `${import.meta.env.BASE_URL}dbt-docs/index.html`;
-
-const CALIBRATION_LINEAGE =
-  "mart_calibration_bins → int_market_horizon_snapshots (ASOF join) → stg_markets + stg_price_history → Gamma and price-history Parquet. Macros: assign_probability_bin, wilson_ci_lower, wilson_ci_upper.";
-const SCORE_LINEAGE =
-  "mart_category_scorecard → int_market_horizon_snapshots. Brier skill uses brier_score against a 0.25 baseline. ECE is the count-weighted absolute gap inside assign_probability_bin.";
-const ROI_LINEAGE =
-  "mart_longshot_roi → int_market_horizon_snapshots. Yes payout is 100/price when the outcome is 1, else 0. No is the same stake at 1 − price.";
-const UPSET_LINEAGE =
-  "mart_biggest_upsets → stg_markets + stg_price_history. Winning side below 15%, top 60 by volume, trajectory downsampled to about 80 points.";
 
 export default function App() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [horizon, setHorizon] = useState<Horizon>(7);
   const [category, setCategory] = useState<CategoryFilter>("All Categories");
-  const [weight, setWeight] = useState<Weighting>("equal");
+  const [band, setBand] = useState(false);
+  const [stake, setStake] = useState(100);
+  const [drawer, setDrawer] = useState(false);
   const [bins, setBins] = useState<CalibrationBin[]>([]);
   const [scores, setScores] = useState<ScorecardRow[]>([]);
   const [roi, setRoi] = useState<RoiRow[]>([]);
   const [upsets, setUpsets] = useState<UpsetPoint[]>([]);
   const [markets, setMarkets] = useState<MarketRow[]>([]);
-  const [marketTotal, setMarketTotal] = useState(0);
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("volume");
   const [kpis, setKpis] = useState<Kpis | null>(null);
   const [meta, setMeta] = useState<PipelineMeta | null>(null);
-  const [selectedUpset, setSelectedUpset] = useState<string | null>(null);
 
   useEffect(() => {
     let stale = false;
-    readyProbe().then(
-      () => {
-        if (!stale) setStatus("ready");
-      },
-      (err: unknown) => {
-        if (!stale) {
-          setError(err instanceof Error ? err.message : String(err));
-          setStatus("error");
-        }
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (status !== "ready") return;
-    let stale = false;
-    Promise.all([query(KPI_SQL), query(UPSET_SQL), fetch(`${import.meta.env.BASE_URL}data/pipeline_metadata.json`).then((res) => (res.ok ? res.json() : null))])
-      .then(([kpiRows, upsetRows, metadata]) => {
+    Promise.all([
+      query(KPI_SQL),
+      query(UPSET_SQL),
+      query(EXPLORER_SQL),
+      fetch(`${import.meta.env.BASE_URL}data/pipeline_metadata.json`).then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([kpiRows, upsetRows, marketRows, metadata]) => {
         if (stale) return;
         setKpis(asKpis(kpiRows[0] ?? {}));
-        const points = upsetRows.map(asUpset);
-        setUpsets(points);
-        setSelectedUpset(points[0]?.market_id ?? null);
+        setUpsets(upsetRows.map(asUpset));
+        setMarkets(marketRows.map(asMarket));
         setMeta(metadata as PipelineMeta | null);
+        setStatus("ready");
       })
       .catch((err: unknown) => {
-        if (!stale) setError(err instanceof Error ? err.message : String(err));
+        if (stale) return;
+        setError(err instanceof Error ? err.message : "The audit tables did not open.");
+        setStatus("error");
       });
     return () => {
       stale = true;
     };
-  }, [status]);
+  }, []);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -102,186 +79,199 @@ export default function App() {
         setRoi(roiRows.map(asRoi));
       })
       .catch((err: unknown) => {
-        if (!stale) setError(err instanceof Error ? err.message : String(err));
+        if (!stale) setError(err instanceof Error ? err.message : "A chart query failed.");
       });
     return () => {
       stale = true;
     };
   }, [status, horizon]);
 
-  useEffect(() => {
-    if (status !== "ready") return;
-    let stale = false;
-    const handle = window.setTimeout(() => {
-      Promise.all([query(explorerSql(search, sort)), query(explorerCountSql(search))])
-        .then(([rows, countRows]) => {
-          if (stale) return;
-          setMarkets(rows.map(asMarket));
-          setMarketTotal(Number(countRows[0]?.n ?? 0));
-        })
-        .catch((err: unknown) => {
-          if (!stale) setError(err instanceof Error ? err.message : String(err));
-        });
-    }, 150);
-    return () => {
-      stale = true;
-      window.clearTimeout(handle);
-    };
-  }, [status, search, sort]);
-
-  const heroBins = useMemo(
+  const visibleBins = useMemo(
     () => bins.filter((bin) => bin.category_filter === category),
     [bins, category],
   );
-  const hero = calibrationPunchline(heroBins, horizon);
-  const heroN = heroBins.reduce((total, bin) => total + bin.market_count, 0);
-  const heroVolume = heroBins.reduce((total, bin) => total + bin.total_volume_usd, 0);
-  const scoreLine = scorecardPunchline(scores, horizon);
-  const roiLine = roiPunchline(roi, horizon);
-  const upsetLine = upsetPunchline(upsets);
-  const upsetIds = useMemo(() => new Set(upsets.map((point) => point.market_id)), [upsets]);
+  const groups = useMemo(() => groupUpsets(upsets), [upsets]);
+  const featured = groups.slice(0, 6);
+  const queries = [
+    { title: "Does the price match what happened?", sql: calibrationSql(horizon) },
+    { title: "What a blind bet returned", sql: roiSql(horizon) },
+    { title: "Plot twists", sql: UPSET_SQL },
+    { title: "Every market", sql: EXPLORER_SQL },
+    { title: "The grade on the masthead", sql: KPI_SQL },
+  ];
+
+  const chooseCategory = (next: string) => {
+    if ((CATEGORIES as readonly string[]).includes(next)) {
+      setCategory(next as CategoryFilter);
+      document.getElementById("belief")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
-    <div className="mx-auto max-w-[1080px] px-5 pb-20 pt-8">
-      <header className="border-y border-ink py-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-cobalt">The Calibration Lab</p>
-          <nav className="flex gap-5 font-sans text-sm">
-            <a className="text-ink underline decoration-line underline-offset-4" href={DOCS} target="_blank" rel="noreferrer">
-              View dbt Lineage & Docs →
-            </a>
-            <a className="text-ink underline decoration-line underline-offset-4" href={REPO} target="_blank" rel="noreferrer">
-              GitHub Repo
-            </a>
-          </nav>
+    <div className="mx-auto max-w-page px-5">
+      <header className="flex flex-wrap items-center justify-between gap-4 py-8">
+        <div className="flex items-center gap-3">
+          <p className="font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-ink">The Crowd Audit</p>
+          <span className="live-dot relative inline-flex h-2 w-2 rounded-full bg-sage" aria-hidden="true" />
+          <p className="font-sans text-sm text-secondary">Updated {formatUpdated(meta?.run_timestamp)}</p>
         </div>
-        <h1 className="mt-4 max-w-3xl font-serif text-5xl leading-[1.05] text-ink md:text-6xl">
-          Auditing prediction market accuracy
-        </h1>
-        <p className="mt-4 max-w-2xl font-serif text-xl leading-snug text-ink">
-          Resolved Polymarket contracts with at least $10,000 traded, graded on the Yes price posted days before the outcome.
-        </p>
+        <nav className="flex flex-wrap gap-x-5 gap-y-2 font-sans text-sm">
+          <button type="button" className="text-ink" onClick={() => setDrawer(true)}>
+            Methodology & SQL
+          </button>
+          <a className="text-ink" href="./dbt-docs/index.html" target="_blank" rel="noreferrer">
+            dbt Lineage ↗
+          </a>
+          <a className="text-ink" href={REPO} target="_blank" rel="noreferrer">
+            GitHub ↗
+          </a>
+        </nav>
       </header>
 
-      <section className="mt-6 grid grid-cols-2 gap-px border border-line bg-line md:grid-cols-4">
-        <Kpi label="Markets audited" value={kpis ? kpis.markets.toLocaleString("en-US") : "—"} />
-        <Kpi label="Total volume" value={kpis ? formatVolume(kpis.volume) : "—"} />
-        <Kpi label="Overall 7-day Brier" value={kpis?.brier7 === null || kpis?.brier7 === undefined ? "—" : formatBrier(kpis.brier7)} />
-        <Kpi label="Last pipeline refresh" value={formatRefresh(meta?.run_timestamp)} />
-      </section>
-      {kpis && (
-        <p className="mt-3 font-sans text-sm text-slate">
-          {kpis.markets.toLocaleString("en-US")} contracts across {kpis.events.toLocaleString("en-US")} events.
-          The 7-day Brier averages {kpis.brierN.toLocaleString("en-US")} contracts with a price at least a week before close.
-        </p>
-      )}
-
-      {status === "loading" && <p className="mt-16 font-serif text-2xl text-ink">Loading the audit tables…</p>}
-      {status === "error" && <p className="mt-16 font-serif text-2xl text-crimson">{error}</p>}
-      {error && status === "ready" && <p className="mt-6 font-sans text-sm text-crimson">{error}</p>}
+      {status === "loading" && <p className="py-24 font-serif text-3xl text-ink">Reading the contracts…</p>}
+      {status === "error" && <p className="py-24 font-serif text-3xl text-terracotta">{error}</p>}
 
       {status === "ready" && (
-        <>
-          <section className="mt-14">
-            <p className="font-sans text-xs uppercase tracking-[0.18em] text-cobalt">01 · Calibration</p>
-            <h2 className="mt-2 max-w-3xl font-serif text-4xl leading-tight text-ink">{hero.title}</h2>
-            <p className="mt-3 font-sans text-sm text-slate">
-              n = {heroN.toLocaleString("en-US")} contracts
-              {hero.n > 0 ? ` · ${hero.n.toLocaleString("en-US")} priced under 10%` : ""} · {formatVolume(heroVolume)} · {horizonLabel(horizon)} before resolution
-              {category !== "All Categories" ? ` · ${category}` : ""}
-            </p>
-            <div className="mt-6 flex flex-col gap-4 border border-line bg-white p-4 md:p-6">
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <HorizonToggle value={horizon} onChange={setHorizon} />
-                <WeightToggle value={weight} onChange={setWeight} />
-              </div>
-              <CategoryToggle value={category} onChange={setCategory} />
-              <CalibrationChart bins={heroBins} weight={weight} />
-              <p className="font-sans text-xs leading-relaxed text-slate">
-                Dashed line: a perfect book. Shaded band: 95% Wilson interval on the equal-weighted win rate. Bubbles scale with dollars traded.
-                {weight === "volume" ? " Points use the volume-weighted win rate; the band stays a count interval." : " Points are equal-weighted across contracts."}
+        <main>
+          <HeroChapter kpis={kpis} featured={featured} />
+
+          <section id="belief" className="grid items-start gap-10 py-20 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-4">
+              <h2 className="font-serif text-4xl font-medium leading-tight text-ink">Does 70% actually mean 70%?</h2>
+              <p key={`${horizon}-${category}`} className="rise mt-6 font-serif text-2xl leading-snug text-ink">
+                <BeliefLine bins={visibleBins} />
               </p>
-              <SqlDrawer sql={filteredCalibrationSql(horizon, category)} lineage={CALIBRATION_LINEAGE} />
-            </div>
-          </section>
-
-          <section className="mt-16">
-            <p className="font-sans text-xs uppercase tracking-[0.18em] text-cobalt">02 · Categories</p>
-            <h2 className="mt-2 max-w-3xl font-serif text-4xl leading-tight text-ink">{scoreLine}</h2>
-            <p className="mt-3 font-sans text-sm text-slate">
-              Ranked from sharpest to loosest by mean Brier score at {horizonLabel(horizon)}. A click filters the curve above.
-            </p>
-            <div className="mt-6">
-              <CategoryScorecard
-                rows={scores}
-                bins={bins}
-                selected={category}
-                onSelect={(next) => setCategory(next as CategoryFilter)}
-              />
-            </div>
-            <SqlDrawer sql={scorecardSql(horizon)} lineage={SCORE_LINEAGE} />
-          </section>
-
-          <section className="mt-16">
-            <p className="font-sans text-xs uppercase tracking-[0.18em] text-cobalt">03 · The longshot tax</p>
-            <h2 className="mt-2 max-w-3xl font-serif text-4xl leading-tight text-ink">{roiLine.title}</h2>
-            <p className="mt-3 font-sans text-sm text-slate">
-              n = {roiLine.n.toLocaleString("en-US")} contracts under 10% · each bar is the average profit on a $100 Yes stake · {horizonLabel(horizon)}
-            </p>
-            <div className="mt-6 border border-line bg-white p-4 md:p-6">
-              <HorizonToggle value={horizon} onChange={setHorizon} />
-              <div className="mt-4">
-                <LongshotChart rows={roi} />
+              <div className="mt-5 space-y-3 font-sans text-sm leading-relaxed text-secondary">
+                <p>Each dot is a price range, {horizonPhrase(horizon)}.</p>
+                <p>The dashed line is a perfect crowd: a 70% price happens 70% of the time.</p>
+                <p>Dots above the line happened more often than traders thought. Dots below happened less.</p>
               </div>
-              <p className="font-sans text-xs text-slate">
-                Crimson is a losing stake. Emerald cleared the $100 cost. Labels are the dollar result, which is also the ROI in percent.
-              </p>
-              <SqlDrawer sql={roiSql(horizon)} lineage={ROI_LINEAGE} />
+              <div className="mt-8 flex flex-wrap gap-2">
+                {HORIZONS.map((item) => (
+                  <Pill key={item} active={horizon === item} onClick={() => setHorizon(item)}>
+                    {`${item}d`}
+                  </Pill>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {CATEGORIES.map((item) => (
+                  <Pill key={item} active={category === item} onClick={() => setCategory(item)}>
+                    {item === "All Categories" ? "All" : item === "Pop Culture & Other" ? "Pop culture" : item}
+                  </Pill>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-pressed={band}
+                className="mt-4 font-sans text-sm text-secondary"
+                onClick={() => setBand((value) => !value)}
+              >
+                {band ? "Hide the uncertainty band" : "Show uncertainty band"}
+              </button>
+            </div>
+            <div className="min-w-0 lg:col-span-8">
+              <BeliefChart bins={visibleBins} showBand={band} />
             </div>
           </section>
 
-          <section className="mt-16" id="twists">
-            <p className="font-sans text-xs uppercase tracking-[0.18em] text-cobalt">04 · Plot twists</p>
-            <h2 className="mt-2 max-w-3xl font-serif text-4xl leading-tight text-ink">{upsetLine}</h2>
-            <p className="mt-3 font-sans text-sm text-slate">
-              Highest-volume contracts whose winning side traded below 15% before the close.
+          <section className="py-20">
+            <h2 className="max-w-3xl font-serif text-4xl font-medium leading-tight text-ink">
+              The penny-stock trap vs. the underdog sweet spot
+            </h2>
+            <div className="mt-10">
+              <TrapChart rows={roi} bins={visibleBins} stake={stake} onStake={setStake} />
+            </div>
+          </section>
+
+          <section className="py-20">
+            <h2 className="font-serif text-4xl font-medium leading-tight text-ink">Which crowds were actually sharp?</h2>
+            <p key={horizon} className="rise mt-4 max-w-2xl font-serif text-2xl leading-snug text-ink">
+              <SharpLine rows={scores} />
             </p>
-            <div className="mt-6">
-              <UpsetExplorer rows={upsets} selectedId={selectedUpset} onSelect={setSelectedUpset} />
+            <div className="mt-8">
+              <DeskGrid rows={scores} bins={bins} selected={category} onSelect={chooseCategory} />
             </div>
-            <SqlDrawer sql={UPSET_SQL} lineage={UPSET_LINEAGE} />
-            <MarketExplorer
-              rows={markets}
-              total={marketTotal}
-              search={search}
-              sort={sort}
-              onSearch={setSearch}
-              onSort={setSort}
-              upsetIds={upsetIds}
-              onUpset={(marketId) => {
-                setSelectedUpset(marketId);
-                document.getElementById("twists")?.scrollIntoView({ behavior: "smooth" });
-              }}
-            />
-            <SqlDrawer sql={explorerSql(search, sort)} lineage="mart_market_explorer, one row per contract, with the 1-day, 7-day, and 30-day Yes price and Brier score." />
           </section>
 
-          <Methodology />
-        </>
+          <Archive groups={groups} markets={markets} />
+
+          <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline py-10">
+            <button type="button" className="font-sans text-sm text-ink" onClick={() => setDrawer(true)}>
+              Methodology & SQL
+            </button>
+            <p className="font-sans text-sm text-secondary">Polymarket public markets, graded in the browser.</p>
+          </footer>
+        </main>
       )}
+
+      <MethodDrawer open={drawer} onClose={() => setDrawer(false)} queries={queries} />
+      {error && status === "ready" && <p className="pb-8 font-sans text-sm text-terracotta">{error}</p>}
     </div>
   );
 }
 
-function Kpi({ label, value }: { label: string; value: string }) {
+function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: string | number }) {
   return (
-    <div className="bg-paper px-4 py-3">
-      <div className="font-sans text-[11px] uppercase tracking-[0.14em] text-slate">{label}</div>
-      <div className="mt-1 font-mono text-lg tabular-nums text-ink">{value}</div>
-    </div>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-full px-3 py-1 font-sans text-sm transition-colors duration-[420ms] ease-crowd ${
+        active ? "bg-ink text-paper" : "text-secondary"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
-async function readyProbe(): Promise<void> {
-  await query("SELECT 1 AS ok");
+function BeliefLine({ bins }: { bins: CalibrationBin[] }) {
+  const around =
+    bins.find((bin) => bin.bin_low >= 0.7 && bin.bin_high <= 0.8) ??
+    [...bins].sort((a, b) => Math.abs(a.bin_midpoint - 0.7) - Math.abs(b.bin_midpoint - 0.7))[0];
+  if (!around || around.market_count < 8) {
+    return <>There isn’t a thick enough 70% range here to test the crowd.</>;
+  }
+  const price = formatPct(around.avg_implied_prob, 0);
+  const actual = formatPct(around.actual_win_rate, 0);
+  const gap = around.actual_win_rate - around.avg_implied_prob;
+  if (Math.abs(gap) < 0.04) {
+    return (
+      <>
+        A {price} price was <em className="font-serif italic">roughly honest</em>. It happened {actual} of the time.
+      </>
+    );
+  }
+  if (gap < 0) {
+    return (
+      <>
+        When the crowd says {price}, it happens <em className="font-serif italic">only {actual}</em> of the time.
+      </>
+    );
+  }
+  return (
+    <>
+      When the crowd says {price}, it happens <em className="font-serif italic">more often</em> — {actual} of the time.
+    </>
+  );
+}
+
+function SharpLine({ rows }: { rows: ScorecardRow[] }) {
+  const ranked = [...rows].filter((row) => row.market_count > 0).sort((a, b) => a.mean_brier_score - b.mean_brier_score);
+  const best = ranked[0];
+  const worst = ranked[ranked.length - 1];
+  if (!best || !worst) return <>No crowd has a grade at this horizon.</>;
+  if (best.category === worst.category) {
+    return (
+      <>
+        <em className="font-serif italic">{best.category}</em> is the only crowd with a grade here.
+      </>
+    );
+  }
+  return (
+    <>
+      <em className="font-serif italic">{best.category}</em> stayed closest to the truth.{" "}
+      <em className="font-serif italic">{worst.category}</em> wandered the furthest.
+    </>
+  );
 }
